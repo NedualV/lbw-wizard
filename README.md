@@ -161,6 +161,7 @@ El asistente es de bash, así que en Windows corre dentro de **WSL** (Linux inte
 
 El `.bat` abre el asistente con WSL. Si WSL no tiene Linux todavía, ofrece instalar Ubuntu (`wsl --install -d Ubuntu`: pide permisos de administrador y reiniciar). Dentro de Ubuntu, el asistente instala solo lo que falte (con tu confirmación), igual que en Linux. Los `.rsc` que genera quedan en esa misma carpeta de Windows.
 
+- **Estado:** el lanzador de Windows es nuevo y todavía **no se ha probado en un equipo Windows real** (sí se revisó su sintaxis). Si algo falla, abre un issue con una captura.
 - Si no hay WSL, usa **Git Bash** como alternativa experimental: puede faltarle `tput` y no tiene gestor de paquetes para instalarlo.
 - No lo abras desde un editor de texto que cambie los saltos de línea a CRLF: bash los rechaza. El repositorio ya lo evita con `.gitattributes`.
 - WSL 2 sale a tu red local con normalidad, pero si tu router solo responde a la IP de tu PC (reglas por IP), la conexión sale desde WSL con otra dirección.
