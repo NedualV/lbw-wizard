@@ -1,8 +1,39 @@
-# LBW Wizard — Multi-WAN para MikroTik RouterOS v7
+<div align="center">
+
+<img src="docs/hero.png" alt="LBW Wizard: balanceo de carga y failover para MikroTik RouterOS v7" width="860">
+
+<br>
+
+[![Licencia GPL-3.0](https://img.shields.io/badge/licencia-GPL--3.0-2f8cff?style=flat-square)](LICENSE) [![RouterOS v7](https://img.shields.io/badge/RouterOS-v7-00b4d8?style=flat-square)](https://mikrotik.com/software) [![Bash 4+](https://img.shields.io/badge/bash-4%2B-5eead4?style=flat-square&logo=gnubash&logoColor=white)](#requisitos) [![Linux · macOS · Windows (WSL)](https://img.shields.io/badge/Linux%20%C2%B7%20macOS%20%C2%B7%20Windows%20(WSL)-compatible-7c8cff?style=flat-square)](#en-windows) [![Guía paso a paso](https://img.shields.io/badge/gu%C3%ADa-paso%20a%20paso-0b1220?style=flat-square&labelColor=0b1220&color=5eead4)](https://sysadminrd.com/guias/balanceo-multiwan-mikrotik-lbw/)
+
+**Asistente en español para repartir la carga entre 2 y 6 proveedores de Internet, con failover automático y desinstalador.**
+
+[Guía paso a paso](https://sysadminrd.com/guias/balanceo-multiwan-mikrotik-lbw/) · [Inicio rápido](#inicio-rápido) · [Qué hace](#qué-hace) · [Windows](#en-windows) · [Canal de YouTube](https://youtube.com/@NEDUALV)
+
+</div>
+
+> Creado por **Nedual Vargas** ([@NEDUALV](https://youtube.com/@NEDUALV)). ¿Es tu primera vez? La [guía del sitio](https://sysadminrd.com/guias/balanceo-multiwan-mikrotik-lbw/) explica cada paso con capturas.
+
+## Inicio rápido
+
+| | Sistema | Cómo se abre |
+|---|---|---|
+| 🪟 | **Windows** | Descarga el repo, deja `lbw-wizard.sh` y `lbw-wizard.bat` juntos y haz doble clic en el `.bat` (usa WSL). |
+| 🐧 | **Linux** | `chmod +x lbw-wizard.sh && ./lbw-wizard.sh` |
+| 🍎 | **macOS** | `brew install bash` y luego `$(brew --prefix)/bin/bash lbw-wizard.sh` |
+
+El asistente comprueba qué le falta, te lo explica y te ofrece instalarlo. No toca el router hasta que confirmas, y deja una **red de seguridad** que lo revierte solo si algo sale mal.
+
+```mermaid
+flowchart LR
+    A[ISP 1] --> R[MikroTik con LBW]
+    B[ISP 2] --> R
+    C[ISP 3 a 6] --> R
+    R -->|PCC reparte por equipo y sitio| L[Tu red]
+    R -. si una línea cae .-> F[Failover: mueve el tráfico]
+```
 
 ## Así se ve
-
-![LBW Wizard](docs/01-banner.png)
 
 El asistente va paso a paso, en español, explicando cada decisión en lugar de pedir datos técnicos sueltos.
 
@@ -76,58 +107,14 @@ Las colas simples no se ven afectadas: clasifican por IP de cliente, no por marc
 - Auditoría del router: FastTrack, rutas por defecto, DHCP clients que instalan su propia ruta, mangle ajeno, tablas de ruteo, NAT sin lista, firewall incompleto, servidor DHCP, hotspot, PPP server, colas y rollbacks pendientes
 - Tres formas de arrancar: sobre la configuración actual, con reset de fábrica o con reset total
 
-## Qué cambia en el router
+## Probado en
 
-Todo lo que crea LBW lleva un comentario que empieza por `LBW`. Lo que **aparta** de tu configuración lo marca con `PRE-LBW`, para que el desinstalador sepa devolverlo.
-
-| Qué | Cómo lo deja | Marca | El desinstalador… |
+| Equipo | RouterOS | Montaje | Qué se probó |
 |---|---|---|---|
-| Interfaces WAN | renombradas `etherX_ISPn` | comentario `LBW:WANn:was=etherX` | devuelve el nombre |
-| Puertos WAN que estaban en un bridge | fuera del bridge | address-list `LBW-restore` | los devuelve al bridge |
-| DHCP client de cada WAN | sin ruta por defecto, con script que mueve las probes | `LBW:NEW` o `LBW:WANn:adr=…` | lo borra o lo restaura |
-| Otros DHCP client con ruta por defecto | distancia 200 (último recurso) | `PRE-LBW-DIST:` | devuelve la distancia |
-| Rutas por defecto fijas | deshabilitadas | `PRE-LBW:` | las reactiva |
-| NAT masquerade anterior | deshabilitado; se pone uno con `out-interface-list` | `PRE-LBW:` | lo reactiva |
-| FastTrack | deshabilitado | `PRE-LBW:` | lo reactiva |
-| Rutas, tablas, mangle, NAT y firewall de LBW | nuevos | `LBW:` | los borra |
-| LAN creada (bridge-lan, IP, pool, DHCP) | nueva | `LBW:lan` | la borra y devuelve los puertos |
-| Enlace del modo balanceador | IP, pool, DHCP y rutas de vuelta | `LBW:link`, `LBW:downstream` | los borra |
-| Servicios del router | apagados o limitados | address-list `LBW-restore` (`LBW:svc:`) | los devuelve como estaban |
-| Log en disco | acción `lbwdisk` | por nombre | la quita (los archivos `lbw-log` se conservan) |
-| Configuración guardada | archivo `lbw-perfil.conf` | por nombre | lo borra (la copia de tu PC se conserva) |
-| DNS del router | servidores elegidos | — | no se revierte |
-| NTP y zona horaria | activados | — | no se revierte (es inocuo) |
+| CHR en EVE-NG (2 ISP simulados) | 7.17 | todo en uno, LAN creada | failover por caída de enlace y recuperación, sin cortes en un ping continuo; lease perdido y recuperado; reinicio |
+| hEX RB750Gr3 | 7.24.5 | solo balanceador, 3 ISP | import completo sobre la configuración de fábrica |
 
-## Qué no toca
-
-Port forwards (dst-nat), VPN, colas simples y queue tree, leases estáticos, usuarios, IPv6 y reglas de firewall propias. El asistente sí te avisa si algo de eso puede chocar.
-
-## Fijar equipos o sitios a una línea
-
-El asistente pregunta, para cada línea, qué equipos, redes o dominios deben salir siempre por ella. Después puedes añadir más sin volver a correrlo:
-
-```
-/ip firewall address-list add list=LBW-fijar-WAN1 address=192.168.88.50
-/ip firewall address-list add list=LBW-fijar-WAN2 address=bancobhd.com.do
-```
-
-Un equipo de la LAN en la lista sale siempre por esa línea; un sitio (IP pública o dominio) se visita siempre por esa línea. Si la línea cae, esas conexiones pasan a la siguiente, como las demás.
-
-## Comando de estado
-
-```
-/system script run lbw-status
-```
-
-Muestra, por cada línea: si está en línea, su gateway, cuántas conexiones lleva y cuántos elementos fijados tiene.
-
-## Validación automática
-
-Cada `.rsc` que genera el asistente pasa por un validador estático antes de subirse al router: comprueba balance de comillas, paréntesis y llaves, constructores que RouterOS v7 rechaza (como `[:tobool $bound]`, que devuelve nil), y referencias cruzadas (que cada `routing-table` exista, que cada `interface-list` y `address-list` esté creada, y que los restos del PCC cubran todas las partes). Si no pasa, el asistente no sube nada.
-
-El validador va embebido en el propio `lbw-wizard.sh`: no hay archivos extra que descargar. Si falta `python3`, el asistente lo avisa y sigue sin validar.
-
-No sustituye una prueba en un router real, pero atrapa lo que el import rechazaría.
+En RouterOS 7.24 se probaron en equipo real el endurecimiento de servicios, el log en disco y la instalación y desinstalación completas (v3.1.2). El menú inicial, la comprobación de requisitos y la configuración guardada (v3.2) pasan las pruebas con un router simulado y están pendientes de prueba en equipo real.
 
 ## Requisitos
 
@@ -220,7 +207,78 @@ En modo solo balanceador, en el router de abajo:
 /import file-name=lbw-router2-remove.rsc verbose=yes   # para revertir
 ```
 
-## La red de seguridad
+### Referencia
+
+<details>
+<summary><b>Qué cambia en el router</b> <sub>tabla de lo que crea y cómo se revierte</sub></summary>
+
+Todo lo que crea LBW lleva un comentario que empieza por `LBW`. Lo que **aparta** de tu configuración lo marca con `PRE-LBW`, para que el desinstalador sepa devolverlo.
+
+| Qué | Cómo lo deja | Marca | El desinstalador… |
+|---|---|---|---|
+| Interfaces WAN | renombradas `etherX_ISPn` | comentario `LBW:WANn:was=etherX` | devuelve el nombre |
+| Puertos WAN que estaban en un bridge | fuera del bridge | address-list `LBW-restore` | los devuelve al bridge |
+| DHCP client de cada WAN | sin ruta por defecto, con script que mueve las probes | `LBW:NEW` o `LBW:WANn:adr=…` | lo borra o lo restaura |
+| Otros DHCP client con ruta por defecto | distancia 200 (último recurso) | `PRE-LBW-DIST:` | devuelve la distancia |
+| Rutas por defecto fijas | deshabilitadas | `PRE-LBW:` | las reactiva |
+| NAT masquerade anterior | deshabilitado; se pone uno con `out-interface-list` | `PRE-LBW:` | lo reactiva |
+| FastTrack | deshabilitado | `PRE-LBW:` | lo reactiva |
+| Rutas, tablas, mangle, NAT y firewall de LBW | nuevos | `LBW:` | los borra |
+| LAN creada (bridge-lan, IP, pool, DHCP) | nueva | `LBW:lan` | la borra y devuelve los puertos |
+| Enlace del modo balanceador | IP, pool, DHCP y rutas de vuelta | `LBW:link`, `LBW:downstream` | los borra |
+| Servicios del router | apagados o limitados | address-list `LBW-restore` (`LBW:svc:`) | los devuelve como estaban |
+| Log en disco | acción `lbwdisk` | por nombre | la quita (los archivos `lbw-log` se conservan) |
+| Configuración guardada | archivo `lbw-perfil.conf` | por nombre | lo borra (la copia de tu PC se conserva) |
+| DNS del router | servidores elegidos | — | no se revierte |
+| NTP y zona horaria | activados | — | no se revierte (es inocuo) |
+
+</details>
+
+<details>
+<summary><b>Qué no toca</b></summary>
+
+Port forwards (dst-nat), VPN, colas simples y queue tree, leases estáticos, usuarios, IPv6 y reglas de firewall propias. El asistente sí te avisa si algo de eso puede chocar.
+
+</details>
+
+<details>
+<summary><b>Fijar equipos o sitios a una línea</b></summary>
+
+El asistente pregunta, para cada línea, qué equipos, redes o dominios deben salir siempre por ella. Después puedes añadir más sin volver a correrlo:
+
+```
+/ip firewall address-list add list=LBW-fijar-WAN1 address=192.168.88.50
+/ip firewall address-list add list=LBW-fijar-WAN2 address=bancobhd.com.do
+```
+
+Un equipo de la LAN en la lista sale siempre por esa línea; un sitio (IP pública o dominio) se visita siempre por esa línea. Si la línea cae, esas conexiones pasan a la siguiente, como las demás.
+
+</details>
+
+<details>
+<summary><b>Comando de estado</b></summary>
+
+```
+/system script run lbw-status
+```
+
+Muestra, por cada línea: si está en línea, su gateway, cuántas conexiones lleva y cuántos elementos fijados tiene.
+
+</details>
+
+<details>
+<summary><b>Validación automática</b></summary>
+
+Cada `.rsc` que genera el asistente pasa por un validador estático antes de subirse al router: comprueba balance de comillas, paréntesis y llaves, constructores que RouterOS v7 rechaza (como `[:tobool $bound]`, que devuelve nil), y referencias cruzadas (que cada `routing-table` exista, que cada `interface-list` y `address-list` esté creada, y que los restos del PCC cubran todas las partes). Si no pasa, el asistente no sube nada.
+
+El validador va embebido en el propio `lbw-wizard.sh`: no hay archivos extra que descargar. Si falta `python3`, el asistente lo avisa y sigue sin validar.
+
+No sustituye una prueba en un router real, pero atrapa lo que el import rechazaría.
+
+</details>
+
+<details>
+<summary><b>La red de seguridad</b></summary>
 
 Al aplicar con la opción recomendada, el asistente arma en el router un scheduler `lbw-rollback`. Si no confirmas **en la terminal del asistente** dentro del plazo que elegiste, el router importa `lbw-remove.rsc` solo y deshace todo.
 
@@ -230,7 +288,10 @@ Si cierras el asistente, se te cae el SSH o importas a mano, desármala tú:
 /system scheduler remove [find where comment="ROLLBACK-LBW"]
 ```
 
-## Comprobaciones
+</details>
+
+<details>
+<summary><b>Comprobaciones</b></summary>
 
 ```
 /system script run lbw-status
@@ -251,14 +312,7 @@ Para simular la caída de una línea:
 /ip route disable [find where comment="LBW:WAN1:PROBE"]
 ```
 
-## Probado en
-
-| Equipo | RouterOS | Montaje | Qué se probó |
-|---|---|---|---|
-| CHR en EVE-NG (2 ISP simulados) | 7.17 | todo en uno, LAN creada | failover por caída de enlace y recuperación, sin cortes en un ping continuo; lease perdido y recuperado; reinicio |
-| hEX RB750Gr3 | 7.24.5 | solo balanceador, 3 ISP | import completo sobre la configuración de fábrica |
-
-En RouterOS 7.24 se probaron en equipo real el endurecimiento de servicios, el log en disco y la instalación y desinstalación completas (v3.1.2). El menú inicial, la comprobación de requisitos y la configuración guardada (v3.2) pasan las pruebas con un router simulado y están pendientes de prueba en equipo real.
+</details>
 
 ## Avisos y limitaciones
 
