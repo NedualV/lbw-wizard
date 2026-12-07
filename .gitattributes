@@ -1,0 +1,4 @@
+# El asistente es bash: debe llegar siempre con saltos de linea LF, tambien a Windows.
+*.sh text eol=lf
+*.rsc text eol=lf
+*.bat text eol=crlf

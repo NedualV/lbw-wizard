@@ -132,7 +132,7 @@ No sustituye una prueba en un router real, pero atrapa lo que el import rechazar
 ## Requisitos
 
 - MikroTik con **RouterOS v7**
-- Linux o macOS con **bash 4+**
+- Linux o macOS con **bash 4+** (en Windows, mediante WSL: ver más abajo)
 - Necesarios: `ssh`, `scp`, `awk`, `sed`, `grep`, `tput`, `mktemp`
 - Recomendados: `python3` (valida el `.rsc` antes de subirlo) y `sshpass` (escribes la contraseña del router una sola vez)
 
@@ -151,6 +151,19 @@ No hace falta instalarlos a mano: al arrancar, el asistente comprueba qué tiene
 | `brew` | macOS |
 
 En otras (Gentoo, NixOS…) te dice qué falta para que lo instales tú. Si tu `scp` es anterior a OpenSSH 9 y no conoce la opción `-O`, el asistente lo detecta y la quita.
+
+## En Windows
+
+El asistente es de bash, así que en Windows corre dentro de **WSL** (Linux integrado en Windows 10 y 11). Para no hacerlo a mano hay un lanzador:
+
+1. Descarga `lbw-wizard.sh` y `lbw-wizard.bat` en la **misma carpeta**.
+2. Haz doble clic en `lbw-wizard.bat`.
+
+El `.bat` abre el asistente con WSL. Si WSL no tiene Linux todavía, ofrece instalar Ubuntu (`wsl --install -d Ubuntu`: pide permisos de administrador y reiniciar). Dentro de Ubuntu, el asistente instala solo lo que falte (con tu confirmación), igual que en Linux. Los `.rsc` que genera quedan en esa misma carpeta de Windows.
+
+- Si no hay WSL, usa **Git Bash** como alternativa experimental: puede faltarle `tput` y no tiene gestor de paquetes para instalarlo.
+- No lo abras desde un editor de texto que cambie los saltos de línea a CRLF: bash los rechaza. El repositorio ya lo evita con `.gitattributes`.
+- WSL 2 sale a tu red local con normalidad, pero si tu router solo responde a la IP de tu PC (reglas por IP), la conexión sale desde WSL con otra dirección.
 
 ## Uso
 
