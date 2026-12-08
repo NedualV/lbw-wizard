@@ -2425,7 +2425,9 @@ RSCHEAD
         :if ($v = "off") do={ :do { /ip service set $s disabled=no } on-error={} }
         :if ([:pick $v 0 3] = "af=") do={
           :local af [:tostr [:pick $v 3 [:len $v]]]
-          :do { /ip service set $s available-from=$af } on-error={
+          # Dentro de :parse: en RouterOS < 7.24 "available-from" no existe y, escrito directo,
+          # el script entero falla al importarse. Ahi la propiedad se llama "address".
+          :do { :local f [:parse "/ip service set \$sid available-from=\$val"]; $f sid=$s val=$af } on-error={
             :do { :local f [:parse "/ip service set \$sid address=\$val"]; $f sid=$s val=$af } on-error={}
           }
         }
