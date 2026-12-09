@@ -40,10 +40,10 @@ REPO_URL="https://github.com/NedualV/lbw-wizard"
 # ============================ Terminal ===============================
 TTY=0; [[ -t 0 && -t 1 ]] && TTY=1
 if [[ -t 1 ]]; then
-  N=$'\e[0m'; BOLD=$'\e[1m'
+  N=$'\e[0m'; BOLD=$'\e[1m'; BGSEL=$'\e[48;5;236m'
   c(){ printf '\e[38;5;%sm' "$1"; }
 else
-  N=; BOLD=; c(){ :; }
+  N=; BOLD=; BGSEL=; c(){ :; }
 fi
 CA=$(c 45); CO=$(c 42); CW=$(c 214); CE=$(c 203); CD=$(c 245); CT=$(c 255); CB=$(c 39)
 PAL=(45 171 214 42 203 111)
@@ -194,11 +194,13 @@ menu(){ # var "titulo" default "valor|etiqueta|descripcion"...
     echo "${M}${CA}◆${N} ${BOLD}$title${N}"
     echo "${M}${CD}↑↓ moverte · Enter elegir${N}"
     for ((i=0; i<n; i++)); do
-      # opcion en blanco (la elegida, en cian); descripcion en gris (mas clara en la elegida)
-      if (( i == cur )); then dc=$(c 252); echo "${M}${CA}❯ ${BOLD}${L[i]}${N}"
-      else dc=$CD; echo "${M}  ${BOLD}${CT}${L[i]}${N}"; fi
+      # jerarquia: marcador de radio, opcion en negrita y blanco (la elegida en cian con barra de fondo),
+      # descripcion hundida en gris tenue y una linea en blanco entre opciones
+      if (( i == cur )); then dc=$(c 250); echo "${M}${BGSEL}${CA}${BOLD} ● ${L[i]}  ${N}"
+      else dc=$(c 243); echo "${M} ${CD}○${N} ${BOLD}${CT}${L[i]}${N}"; fi
       if [[ -n ${D[i]} ]]; then
-        while IFS= read -r sub; do echo "${M}    ${dc}${sub}${N}"; done < <(wrap "${D[i]}" $(( WIDTH - 6 )) "  ")
+        while IFS= read -r sub; do echo "${M}     ${dc}${sub}${N}"; done < <(wrap "${D[i]}" $(( WIDTH - 8 )) "  ")
+        echo "${M}"
       fi
     done
     IFS= read -rsn1 k
@@ -216,19 +218,19 @@ menu(){ # var "titulo" default "valor|etiqueta|descripcion"...
     esac
     if (( goback )); then
       local lb=2; for ((i=0; i<n; i++)); do
-        ((lb++)); [[ -n ${D[i]} ]] && lb=$(( lb + $(wrap "${D[i]}" $(( WIDTH - 6 )) "  " | wc -l) ))
+        ((lb++)); [[ -n ${D[i]} ]] && lb=$(( lb + 1 + $(wrap "${D[i]}" $(( WIDTH - 8 )) "  " | wc -l) ))
       done
       printf '\e[%dA\e[J' "$lb"; printf '\e[?25h'
       BACK=1; return
     fi
     local lines=2; for ((i=0; i<n; i++)); do
-      ((lines++)); [[ -n ${D[i]} ]] && lines=$(( lines + $(wrap "${D[i]}" $(( WIDTH - 6 )) "  " | wc -l) ))
+      ((lines++)); [[ -n ${D[i]} ]] && lines=$(( lines + 1 + $(wrap "${D[i]}" $(( WIDTH - 8 )) "  " | wc -l) ))
     done
     printf '\e[%dA\e[J' "$lines"
   done
   printf '\e[?25h'
   local lines=2; for ((i=0; i<n; i++)); do
-    ((lines++)); [[ -n ${D[i]} ]] && lines=$(( lines + $(wrap "${D[i]}" $(( WIDTH - 6 )) "  " | wc -l) ))
+    ((lines++)); [[ -n ${D[i]} ]] && lines=$(( lines + 1 + $(wrap "${D[i]}" $(( WIDTH - 8 )) "  " | wc -l) ))
   done
   printf '\e[%dA\e[J' "$lines"
   echo "${M}${CO}✔${N} ${CD}$title${N} › ${BOLD}${L[cur]}${N}"

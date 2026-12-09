@@ -254,7 +254,7 @@ function Get-LbwMenuLines {
   $lines = 2
   for ($i = 0; $i -lt $D.Count; $i++) {
     $lines++
-    if ($D[$i] -ne '') { $lines += (Wrap $D[$i] ($script:WIDTH - 6) '  ').Count }
+    if ($D[$i] -ne '') { $lines += (Wrap $D[$i] ($script:WIDTH - 8) '  ').Count + 1 }
   }
   $lines
 }
@@ -301,10 +301,20 @@ function Ask-Menu {   # var "titulo" default(1-based) items("valor|etiqueta|desc
       Write-LbwOut ($script:M + $script:CA + [char]0x25C6 + $script:N + ' ' + $script:BOLD + $title + $script:N)
       Write-LbwOut ($script:M + $script:CD + [char]0x2191 + [char]0x2193 + ' moverte ' + [char]0x00B7 + ' Enter elegir' + $script:N)
       for ($i = 0; $i -lt $n; $i++) {
-        # Opcion = blanco (la elegida, cian y en negrita); descripcion = gris (la de la elegida, mas clara)
-        if ($i -eq $cur) { $cd = (Get-LbwColor 252); Write-LbwOut ($script:M + $script:CA + [char]0x276F + ' ' + $script:BOLD + $L[$i] + $script:N) }
-        else { $cd = $script:CD; Write-LbwOut ($script:M + '  ' + $script:BOLD + $script:CT + $L[$i] + $script:N) }
-        if ($D[$i] -ne '') { foreach ($sub in (Wrap $D[$i] ($script:WIDTH - 6) '  ')) { Write-LbwOut ($script:M + '    ' + $cd + $sub + $script:N) } }
+        # Jerarquia visual: marcador de radio, opcion en negrita y blanco (la elegida en cian con barra de fondo),
+        # descripcion hundida y en gris tenue, y una linea en blanco entre opciones.
+        if ($i -eq $cur) {
+          $bg = $script:ESC + '[48;5;236m'; if (-not $script:COLOR) { $bg = '' }
+          $cd = (Get-LbwColor 250)
+          Write-LbwOut ($script:M + $bg + $script:CA + $script:BOLD + ' ' + [char]0x25CF + ' ' + $L[$i] + (' ' * 2) + $script:N)
+        } else {
+          $cd = (Get-LbwColor 243)
+          Write-LbwOut ($script:M + ' ' + $script:CD + [char]0x25CB + $script:N + ' ' + $script:BOLD + $script:CT + $L[$i] + $script:N)
+        }
+        if ($D[$i] -ne '') {
+          foreach ($sub in (Wrap $D[$i] ($script:WIDTH - 8) '  ')) { Write-LbwOut ($script:M + '     ' + $cd + $sub + $script:N) }
+          Write-LbwOut ''
+        }
       }
       $k = [Console]::ReadKey($true)
       $goback = $false; $pick = $false
