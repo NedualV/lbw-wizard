@@ -32,7 +32,7 @@ case "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in
   *) if locale -a 2>/dev/null | grep -qi '^C\.utf8$'; then export LC_ALL=C.UTF-8
      elif locale -a 2>/dev/null | grep -qi '^en_US\.utf8$'; then export LC_ALL=en_US.UTF-8; fi;;
 esac
-VERSION="3.2"
+VERSION="3.3"
 AUTHOR="Nedual Vargas (@NEDUALV)"
 AUTHOR_ASCII="Nedual Vargas (@NEDUALV)"
 REPO_URL="https://github.com/NedualV/lbw-wizard"
@@ -87,10 +87,17 @@ ctr(){ local l; l=$(vlen "$1"); local lp=$(( (WIDTH - l) / 2 )); (( lp < 0 )) &&
 rule(){ printf '%s%s%s%s\n' "$M" "${1:-$CD}" "$(rep '─' "$WIDTH")" "$N"; }
 
 say(){ echo "${M}$*"; }
-info(){ echo "${M}${CB}i${N} $*"; }
-ok(){ echo "${M}${CO}✔${N} $*"; }
-warn(){ echo "${M}${CW}⚠${N} $*"; }
-err(){ echo "${M}${CE}✖${N} $*"; }
+# Mensajes con simbolo: si caben en la pantalla salen igual; si son mas largos, se parten por palabras
+# (antes el terminal los cortaba a mitad de palabra).
+_msg(){ local c=$1 sym=$2; shift 2; local t="$*" l first=1
+  if (( ${#t} <= WIDTH - 2 )); then echo "${M}${c}${sym}${N} $t"; return; fi
+  while IFS= read -r l; do
+    if (( first )); then echo "${M}${c}${sym}${N} $l"; first=0; else echo "${M}$l"; fi
+  done < <(wrap "$t" $(( WIDTH - 2 )) "  "); }
+info(){ _msg "$CB" i "$@"; }
+ok(){ _msg "$CO" ✔ "$@"; }
+warn(){ _msg "$CW" ⚠ "$@"; }
+err(){ _msg "$CE" ✖ "$@"; }
 hint(){ local l; while IFS= read -r l; do echo "${M}${CD}${l}${N}"; done < <(wrap "$*" $(( WIDTH - 2 )) "  "); }
 
 box(){ # color "titulo" lineas...

@@ -1,5 +1,5 @@
 ﻿# =====================================================================
-#  LbwSteps.ps1 - pasos 1-7 del asistente (port de lbw-wizard.sh v3.2)
+#  LbwSteps.ps1 - pasos 1-7 del asistente (port de lbw-wizard.sh v3.3)
 #  Cada paso devuelve 0 = seguir, 10 = volver al paso anterior.
 #  Dot-source desde lbw-wizard.ps1. UTF-8 con BOM.
 # =====================================================================

@@ -1,6 +1,6 @@
 ﻿# =====================================================================
 #  LbwSsh.ps1 - estado, perfiles, requisitos, SSH y auditoria del router
-#  Port de lbw-wizard.sh v3.2. Dot-source desde lbw-wizard.ps1. UTF-8 con BOM.
+#  Port de lbw-wizard.sh v3.3. Dot-source desde lbw-wizard.ps1. UTF-8 con BOM.
 # =====================================================================
 
 $script:PROBE_POOL_N = 6

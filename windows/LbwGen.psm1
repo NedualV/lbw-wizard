@@ -1,10 +1,10 @@
-# =====================================================================
+﻿# =====================================================================
 #  LbwGen.psm1 - Generador y validador del LBW Wizard (PowerShell 5.1)
 #
 #  Port 1:1 de gen_rsc, gen_router2, gen_router2_remove, gen_remove,
 #  gen_firewall, gen_harden, gen_disklog_ntp, build_monitor, build_status,
 #  fw_top, calc_weights, gcd, derive_wans, save/load_profile y del
-#  validador embebido (check-rsc.py) de lbw-wizard.sh v3.2.
+#  validador embebido (check-rsc.py) de lbw-wizard.sh v3.3.
 #
 #  Autor:     Nedual Vargas (@NEDUALV)
 #  Copyright (C) 2026 Nedual Vargas
@@ -17,7 +17,7 @@
 #  no las "mejores": la prueba de oro compara byte a byte.
 # =====================================================================
 
-$script:LbwVersion = '3.2'
+$script:LbwVersion = '3.3'
 $script:LbwAuthor  = 'Nedual Vargas (@NEDUALV)'
 $script:LbwRepoUrl = 'https://github.com/NedualV/lbw-wizard'
 

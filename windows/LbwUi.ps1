@@ -1,10 +1,10 @@
 ﻿# =====================================================================
 #  LbwUi.ps1 - terminal, controles y validadores del LBW Wizard (PowerShell 5.1)
-#  Port de lbw-wizard.sh v3.2 (Nedual Vargas, GPL-3.0-or-later). Se carga con
+#  Port de lbw-wizard.sh v3.3 (Nedual Vargas, GPL-3.0-or-later). Se carga con
 #  dot-source desde lbw-wizard.ps1. Archivo UTF-8 con BOM (lleva acentos y marcos).
 # =====================================================================
 
-$script:VERSION = '3.2'
+$script:VERSION = '3.3'
 $script:AUTHOR = 'Nedual Vargas (@NEDUALV)'
 $script:REPO_URL = 'https://github.com/NedualV/lbw-wizard'
 $script:TOTAL_STEPS = 7
@@ -121,10 +121,19 @@ function Wrap {
 function Ctr { param([string]$s) $l = Get-LbwVlen $s; $lp = [int][math]::Floor(($script:WIDTH - $l) / 2); if ($lp -lt 0) { $lp = 0 }; Write-LbwOut ($script:M + (' ' * $lp) + $s) }
 function Rule { param([string]$col) if ($col -eq '') { $col = $script:CD }; Write-LbwOut ($script:M + $col + (Rep ([string][char]0x2500) $script:WIDTH) + $script:N) }
 function Say  { param([string]$s) Write-LbwOut ($script:M + $s) }
-function Info { param([string]$s) Write-LbwOut ($script:M + $script:CB + 'i' + $script:N + ' ' + $s) }
-function Ok   { param([string]$s) Write-LbwOut ($script:M + $script:CO + [char]0x2714 + $script:N + ' ' + $s) }
-function Warn { param([string]$s) Write-LbwOut ($script:M + $script:CW + [char]0x26A0 + $script:N + ' ' + $s) }
-function Err  { param([string]$s) Write-LbwOut ($script:M + $script:CE + [char]0x2716 + $script:N + ' ' + $s) }
+# Mensajes con simbolo: si caben en la pantalla salen igual; si son mas largos se parten por palabras (igual que _msg en bash).
+function Write-LbwMsg {
+  param([string]$col, [string]$sym, [string]$s)
+  if ($s.Length -le ($script:WIDTH - 2)) { Write-LbwOut ($script:M + $col + $sym + $script:N + ' ' + $s); return }
+  $first = $true
+  foreach ($l in (Wrap $s ($script:WIDTH - 2) '  ')) {
+    if ($first) { Write-LbwOut ($script:M + $col + $sym + $script:N + ' ' + $l); $first = $false } else { Write-LbwOut ($script:M + $l) }
+  }
+}
+function Info { param([string]$s) Write-LbwMsg $script:CB 'i' $s }
+function Ok   { param([string]$s) Write-LbwMsg $script:CO ([string][char]0x2714) $s }
+function Warn { param([string]$s) Write-LbwMsg $script:CW ([string][char]0x26A0) $s }
+function Err  { param([string]$s) Write-LbwMsg $script:CE ([string][char]0x2716) $s }
 function Hint {
   param([string]$s)
   foreach ($l in (Wrap $s ($script:WIDTH - 2) '  ')) { Write-LbwOut ($script:M + $script:CD + $l + $script:N) }

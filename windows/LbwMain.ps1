@@ -1,6 +1,6 @@
 ﻿# =====================================================================
 #  LbwMain.ps1 - pantallas, validacion, generar/desplegar, perfiles y menu
-#  Port de lbw-wizard.sh v3.2. Dot-source desde lbw-wizard.ps1. UTF-8 con BOM.
+#  Port de lbw-wizard.sh v3.3. Dot-source desde lbw-wizard.ps1. UTF-8 con BOM.
 # =====================================================================
 
 function Show-Router {   # equipo + auditoria + estado de LBW
