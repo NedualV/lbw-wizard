@@ -1,0 +1,11 @@
+LBW Wizard para Windows (PowerShell nativo, sin WSL)  -  version de prueba
+
+1) Descomprime TODO el ZIP en una carpeta local (por ejemplo C:\lbw). No saques el .bat de su carpeta.
+2) Doble clic en lbw-wizard.bat
+3) Necesita el Cliente OpenSSH (ssh.exe y scp.exe). En Windows 10 reciente ya viene.
+   Para comprobarlo, en CMD:  ssh -V
+   Si no existe: Configuracion > Aplicaciones > Caracteristicas opcionales > Agregar > Cliente OpenSSH.
+4) Si el router pide contrasena, ssh la pide en la propia consola (no se guarda).
+5) Los .rsc y el perfil se escriben en la misma carpeta del .bat.
+
+Si algo falla, manda captura de la pantalla completa, con el mensaje de error.

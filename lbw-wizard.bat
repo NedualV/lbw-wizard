@@ -1,127 +1,103 @@
 @echo off
 rem =====================================================================
-rem  LBW Wizard - lanzador para Windows
+rem  LBW Wizard - lanzador para Windows (PowerShell nativo, sin WSL)
 rem  Autor:  Nedual Vargas (@NEDUALV)   Repo: https://github.com/NedualV/lbw-wizard
 rem  Licencia: GPL-3.0-or-later (ver LICENSE)
 rem
-rem  El asistente es un script de bash. Este archivo solo lo abre en Windows:
-rem    1) con WSL (Ubuntu dentro de Windows). Es la forma recomendada.
-rem    2) si no hay WSL, con Git Bash (experimental: puede faltar tput).
+rem  Abre el asistente con el Windows PowerShell que ya trae Windows 10/11.
+rem  No necesita WSL, Git Bash, Python ni permisos de administrador.
+rem  Solo requiere el Cliente OpenSSH (ssh.exe y scp.exe), que viene activo
+rem  en Windows 10/11 recientes; el asistente te explica como activarlo.
 rem  No modifica el router ni el sistema: eso lo hace el asistente, con tu OK.
 rem
-rem  Nota: CMD no admite rutas de red (\\servidor\recurso, carpetas compartidas
-rem  de Parallels/VMware, unidades de red) como carpeta actual. Si este .bat
-rem  esta en una de esas, el lanzador trabaja en una copia local y al terminar
-rem  devuelve los .rsc generados a la carpeta original.
+rem  Carpeta de red (\\servidor\recurso, Parallels, VMware, NAS): CMD no la
+rem  admite como carpeta actual. En ese caso se trabaja en una copia local
+rem  (%LOCALAPPDATA%\lbw-wizard) y al terminar se devuelven los .rsc y el perfil.
 rem =====================================================================
 setlocal EnableExtensions
 title LBW Wizard - Windows
 
 set "AQUI=%~dp0"
-set "COPIADO="
 for %%I in ("%~dp0.") do set "ORIGEN=%%~fI"
-set "DEST=%ORIGEN%"
+set "PS1=%ORIGEN%\windows\lbw-wizard.ps1"
+set "TRABAJO=%ORIGEN%"
+set "COPIADO="
 
-if not exist "%ORIGEN%\lbw-wizard.sh" goto faltascript
+if not exist "%PS1%" goto faltan
+where powershell.exe >nul 2>nul
+if errorlevel 1 goto sinps
 if "%AQUI:~0,2%"=="\\" goto esred
 goto listo
 
 :esred
-set "DEST=%LOCALAPPDATA%\lbw-wizard"
+set "TRABAJO=%LOCALAPPDATA%\lbw-wizard"
 set "COPIADO=1"
 echo Este lanzador esta en una carpeta de red:
 echo    %ORIGEN%
 echo Windows no puede trabajar directamente ahi, asi que uso una copia local:
-echo    %DEST%
+echo    %TRABAJO%
+echo Al terminar, los .rsc y el perfil se devuelven a la carpeta original.
 echo.
-if not exist "%DEST%" md "%DEST%" >nul 2>&1
-copy /y "%ORIGEN%\lbw-wizard.sh" "%DEST%\lbw-wizard.sh" >nul 2>&1
-if errorlevel 1 goto nocopia
-goto listo
-
-:nocopia
-echo No pude copiar lbw-wizard.sh a %DEST%
-echo Copia la carpeta completa a tu disco local (por ejemplo al Escritorio)
-echo y vuelve a abrir el .bat desde ahi.
-goto fin
-
-:faltascript
-echo No encuentro lbw-wizard.sh junto a este archivo.
-echo Deja los dos en la misma carpeta y vuelve a abrir este .bat.
-goto fin
+if not exist "%TRABAJO%\windows" mkdir "%TRABAJO%\windows" >nul 2>nul
+copy /y "%ORIGEN%\windows\*.ps1" "%TRABAJO%\windows\" >nul
+copy /y "%ORIGEN%\windows\*.psm1" "%TRABAJO%\windows\" >nul
+if errorlevel 1 goto errcopia
+set "PS1=%TRABAJO%\windows\lbw-wizard.ps1"
 
 :listo
-pushd "%DEST%" >nul 2>&1
-if errorlevel 1 goto nopushd
+rem Un ZIP bajado de Internet marca los archivos como "de otra red": se
+rem desbloquean para que PowerShell no pregunte nada. Solo toca esta carpeta.
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Get-ChildItem -LiteralPath (Split-Path -Parent '%PS1%') | Unblock-File -ErrorAction SilentlyContinue" >nul 2>nul
 
-where wsl.exe >nul 2>&1
-if errorlevel 1 goto gitbash
-wsl.exe -e bash -c "exit 0" >nul 2>&1
-if errorlevel 1 goto sindistro
+pushd "%TRABAJO%" >nul 2>nul
+if errorlevel 1 goto errcarpeta
 
-echo Abriendo LBW Wizard con WSL...
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%PS1%"
+set "RC=%ERRORLEVEL%"
+
+if not defined COPIADO goto sincopia
 echo.
-wsl.exe -e bash ./lbw-wizard.sh %*
-goto devolver
+echo Devolviendo los archivos generados a la carpeta original:
+echo    %ORIGEN%
+copy /y "%TRABAJO%\*.rsc" "%ORIGEN%\" >nul 2>nul
+copy /y "%TRABAJO%\lbw-perfil-*.conf" "%ORIGEN%\" >nul 2>nul
+:sincopia
+popd >nul 2>nul
 
-:sindistro
-echo WSL esta en este equipo, pero no tiene ninguna distribucion de Linux.
-echo Lo recomendado es instalar Ubuntu en WSL (gratis, hace falta reiniciar).
+if "%RC%"=="0" goto fin
 echo.
-choice /c SN /m "Instalar Ubuntu en WSL ahora (S) o intentar con Git Bash (N)"
-if errorlevel 2 goto gitbash
-echo.
-wsl.exe --install -d Ubuntu
-echo.
-echo Cuando termine: reinicia Windows, abre "Ubuntu" una vez para crear tu usuario
-echo y vuelve a abrir este archivo.
-goto devolver
-
-:gitbash
-set "GB="
-if exist "%ProgramFiles%\Git\bin\bash.exe" set "GB=%ProgramFiles%\Git\bin\bash.exe"
-if not defined GB if exist "%LocalAppData%\Programs\Git\bin\bash.exe" set "GB=%LocalAppData%\Programs\Git\bin\bash.exe"
-if not defined GB goto nada
-echo Usando Git Bash (experimental). Si falta algun programa, el asistente te lo dira.
-echo.
-"%GB%" --login -i ./lbw-wizard.sh %*
-goto devolver
-
-:nada
-echo No encontre WSL con Linux ni Git Bash.
-echo.
-echo Opcion recomendada: abre PowerShell como administrador y escribe
-echo     wsl --install -d Ubuntu
-echo Reinicia, abre "Ubuntu" una vez y vuelve a abrir este archivo.
-echo (Requiere Windows 10 version 2004 o superior, o Windows 11.)
-goto devolver
-
-:nopushd
-echo No pude entrar a la carpeta %DEST%
-goto fin
-
-:devolver
-if not defined COPIADO goto cerrar
-echo.
-if not exist "%DEST%\lbw-*.rsc" goto sinrsc
-echo Copiando los archivos generados a la carpeta original...
-copy /y "%DEST%\lbw-*.rsc" "%ORIGEN%\" >nul 2>&1
-if errorlevel 1 goto rscaqui
-echo Listo: los .rsc estan junto a este lanzador.
-goto cerrar
-
-:rscaqui
-echo No pude copiarlos de vuelta. Los .rsc quedaron en:
-echo    %DEST%
-goto cerrar
-
-:sinrsc
-echo (No se genero ningun .rsc en esta sesion.)
-
-:cerrar
-popd >nul 2>&1
-
+echo El asistente termino con codigo %RC%. Si ves un error arriba, copialo
+echo y abre un issue en https://github.com/NedualV/lbw-wizard/issues
 :fin
 echo.
 pause
-endlocal
+endlocal & exit /b %RC%
+
+:faltan
+echo No encuentro la carpeta "windows" junto a este archivo:
+echo    %ORIGEN%\windows\lbw-wizard.ps1
+echo Descomprime el ZIP completo y abre lbw-wizard.bat desde la carpeta
+echo descomprimida, sin sacarlo de ahi.
+echo.
+pause
+exit /b 1
+
+:sinps
+echo No encuentro powershell.exe. Este lanzador necesita Windows 10 u 11.
+echo.
+pause
+exit /b 1
+
+:errcopia
+echo No pude copiar los archivos a %TRABAJO%.
+echo Copia la carpeta del repo a un disco local (por ejemplo C:\) y vuelve a abrirlo.
+echo.
+pause
+exit /b 1
+
+:errcarpeta
+echo No pude entrar a la carpeta de trabajo:
+echo    %TRABAJO%
+echo.
+pause
+exit /b 1
