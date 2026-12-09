@@ -33,9 +33,30 @@ function Enable-LbwVt {
   } catch { return $false }
 }
 
+
+# --- Simbolos seguros: la consola clasica de Windows 10 (conhost) no tiene en su fuente
+#     ciertos simbolos y los dibuja como cuadritos. Se traducen a otros que si existen.
+#     Windows Terminal (WT_SESSION) y Linux/Mac los muestran bien y no se tocan.
+$script:SAFEG = $false
+function ConvertTo-LbwSafe {
+  param([string]$s)
+  $m = @(@(0x25C6,0x2666), @(0x276F,0x25BA), @(0x2714,0x221A), @(0x2716,0x00D7), @(0x26A0,0x21), @(0x2501,0x2550),
+         @(0x256D,0x250C), @(0x256E,0x2510), @(0x2570,0x2514), @(0x256F,0x2518), @(0x23F3,0x00BB), @(0x280B,0x00BB),
+         @(0x2605,0x2A), @(0x2587,0x2588), @(0x25B6,0x25BA))
+  foreach ($p in $m) { $s = $s.Replace([string][char]$p[0], [string][char]$p[1]) }
+  $s
+}
+$script:OUT = New-Object PSObject
+$script:OUT | Add-Member -MemberType ScriptMethod -Name Write -Value { param([string]$s) if ($script:SAFEG) { $s = ConvertTo-LbwSafe $s }; [Console]::Out.Write($s) }
+$script:ERR = New-Object PSObject
+$script:ERR | Add-Member -MemberType ScriptMethod -Name Write -Value { param([string]$s) if ($script:SAFEG) { $s = ConvertTo-LbwSafe $s }; [Console]::Error.Write($s) }
+
 function Initialize-LbwTerm {
   try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false) } catch {}
   try { [Console]::InputEncoding = New-Object System.Text.UTF8Encoding($false) } catch {}
+  $script:SAFEG = $false
+  if ($env:LBW_SAFE -eq '1') { $script:SAFEG = $true }
+  elseif ($env:LBW_UNICODE -ne '1' -and $env:OS -eq 'Windows_NT' -and -not $env:WT_SESSION) { $script:SAFEG = $true }
   $script:TTY = (-not [Console]::IsInputRedirected) -and (-not [Console]::IsOutputRedirected)
   $outtty = -not [Console]::IsOutputRedirected
   $useColor = $outtty -and (-not $env:NO_COLOR)
@@ -75,7 +96,7 @@ function Split-List {   # IFS=',' read -ra
   if ($a[$n - 1] -ceq '') { $n-- }
   for ($j = 0; $j -lt $n; $j++) { $a[$j] }
 }
-function Write-LbwOut { param([string]$s) [Console]::Out.Write($s + "`n") }   # siempre LF, como echo
+function Write-LbwOut { param([string]$s) $script:OUT.Write($s + "`n") }   # siempre LF, como echo
 function Strip-LbwAnsi { param([string]$s) [regex]::Replace($s, '\x1b\[[0-9;?]*[A-Za-z]', '') }
 function Get-LbwVlen { param([string]$s) (Strip-LbwAnsi $s).Length }
 function Rep { param([string]$c, [int]$n) if ($n -le 0) { return '' }; $c * $n }
@@ -129,7 +150,7 @@ function Show-Box {   # color "titulo" lineas...
 
 function Clear-LbwScreen {
   if ($script:TTY) {
-    if ($script:COLOR) { [Console]::Out.Write($script:ESC + '[2J' + $script:ESC + '[H') }
+    if ($script:COLOR) { $script:OUT.Write($script:ESC + '[2J' + $script:ESC + '[H') }
     else { try { [Console]::Clear() } catch {} }
   }
 }
@@ -201,9 +222,9 @@ function Wait-Enter {
   if ($script:TTY) {
     $t = 'Presiona Enter para continuar' + [char]0x2026
     $lp = $script:MARGIN + [int][math]::Floor(($script:WIDTH - $t.Length) / 2); if ($lp -lt 0) { $lp = 0 }
-    [Console]::Out.Write((' ' * $lp) + $script:CD + $t + $script:N)
+    $script:OUT.Write((' ' * $lp) + $script:CD + $t + $script:N)
     while ($true) { $k = [Console]::ReadKey($true); if ($k.Key -eq 'Enter') { break } }
-    [Console]::Out.Write("`n")
+    $script:OUT.Write("`n")
   }
 }
 
@@ -239,10 +260,10 @@ function Get-LbwMenuLines {
 }
 function Clear-LbwRows {   # sube $count lineas y borra hasta el final (ANSI relativo; sin VT, API de cursor)
   param([int]$count)
-  if ($script:COLOR) { [Console]::Out.Write($script:ESC + '[' + $count + 'A' + $script:ESC + '[J'); return }
+  if ($script:COLOR) { $script:OUT.Write($script:ESC + '[' + $count + 'A' + $script:ESC + '[J'); return }
   $top = [Console]::CursorTop - $count; if ($top -lt 0) { $top = 0 }
   $w = [Console]::BufferWidth - 1
-  for ($r = 0; $r -lt $count; $r++) { [Console]::SetCursorPosition(0, $top + $r); [Console]::Out.Write(' ' * $w) }
+  for ($r = 0; $r -lt $count; $r++) { [Console]::SetCursorPosition(0, $top + $r); $script:OUT.Write(' ' * $w) }
   [Console]::SetCursorPosition(0, $top)
 }
 
@@ -326,7 +347,7 @@ function Ask-Input {   # var "pregunta" default validador "error" ["pista"]
   while ($true) {
     if ($script:TTY) {
       $defs = ''; if ($def -ne '') { $defs = ' [' + $def + ']' }
-      [Console]::Out.Write($script:M + $script:CA + [char]0x25C6 + $script:N + ' ' + $script:BOLD + $q + $script:N + $script:CD + $defs + $script:N + ' ' + [char]0x203A + ' ')
+      $script:OUT.Write($script:M + $script:CA + [char]0x25C6 + $script:N + ' ' + $script:BOLD + $q + $script:N + $script:CD + $defs + $script:N + ' ' + [char]0x203A + ' ')
       $r = [Console]::In.ReadLine()
       if ($null -eq $r) { $r = '' }
       if ($r -ceq '<') { Remove-LbwLastLine; $script:BACK = $true; return $false }
@@ -348,11 +369,11 @@ function Ask-Input {   # var "pregunta" default validador "error" ["pista"]
   }
 }
 function Remove-LbwLastLine {
-  if ($script:COLOR) { [Console]::Out.Write($script:ESC + '[1A' + $script:ESC + '[2K'); return }
+  if ($script:COLOR) { $script:OUT.Write($script:ESC + '[1A' + $script:ESC + '[2K'); return }
   try {
     $t = [Console]::CursorTop - 1; if ($t -lt 0) { $t = 0 }
     [Console]::SetCursorPosition(0, $t)
-    [Console]::Out.Write(' ' * ([Console]::BufferWidth - 1))
+    $script:OUT.Write(' ' * ([Console]::BufferWidth - 1))
     [Console]::SetCursorPosition(0, $t)
   } catch {}
 }
@@ -370,9 +391,9 @@ function Ask-Secret {   # var "pregunta"   (NUNCA se escribe a disco)
   param([string]$var, [string]$q)
   $script:BACK = $false
   if ($script:TTY) {
-    [Console]::Out.Write($script:M + $script:CA + [char]0x25C6 + $script:N + ' ' + $script:BOLD + $q + $script:N + ' ' + [char]0x203A + ' ')
+    $script:OUT.Write($script:M + $script:CA + [char]0x25C6 + $script:N + ' ' + $script:BOLD + $q + $script:N + ' ' + [char]0x203A + ' ')
     $r = Read-LbwSecretKeys
-    [Console]::Out.Write("`n")
+    $script:OUT.Write("`n")
     if ($r -ceq '<') { Remove-LbwLastLine; Remove-LbwLastLine; $script:BACK = $true; return $false }
     Remove-LbwLastLine; Remove-LbwLastLine
     $shown = '(vacía)'; if ($r -ne '') { $shown = ([string][char]0x2022) * 8 }
@@ -394,9 +415,9 @@ function Ask-Confirm {   # var "pregunta" default(s/n)
 function Invoke-Run {
   param([string]$msg, [scriptblock]$blk)
   if (-not $script:TTY) { return (& $blk) }
-  [Console]::Error.Write("`r" + $script:M + $script:CA + [char]0x280B + $script:N + ' ' + $msg)
+  $script:ERR.Write("`r" + $script:M + $script:CA + [char]0x280B + $script:N + ' ' + $msg)
   $r = & $blk
-  [Console]::Error.Write("`r" + $script:ESC + '[2K')
+  $script:ERR.Write("`r" + $script:ESC + '[2K')
   $r
 }
 

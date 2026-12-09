@@ -110,10 +110,10 @@ function Wait-Countdown {
   if ($env:LBW_NO_WAIT) { return }
   if ($script:TTY) {
     for ($s = $secs; $s -ge 1; $s--) {
-      [Console]::Out.Write("`r" + $script:M + $script:CA + [char]0x23F3 + $script:N + ' ' + $msg + ' ' + $script:BOLD + ([string]$s).PadLeft(2) + 's' + $script:N)
+      $script:OUT.Write("`r" + $script:M + $script:CA + [char]0x23F3 + $script:N + ' ' + $msg + ' ' + $script:BOLD + ([string]$s).PadLeft(2) + 's' + $script:N)
       Start-Sleep -Seconds 1
     }
-    [Console]::Out.Write("`r" + $script:ESC + '[2K')
+    $script:OUT.Write("`r" + $script:ESC + '[2K')
   } else { Start-Sleep -Seconds $secs }
 }
 

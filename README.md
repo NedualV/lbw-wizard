@@ -18,9 +18,9 @@
 
 | | Sistema | Cómo se abre |
 |---|---|---|
-| 🪟 | **Windows** | Descarga el repo, deja `lbw-wizard.sh` y `lbw-wizard.bat` juntos y haz doble clic en el `.bat` (usa WSL). |
-| 🐧 | **Linux** | `chmod +x lbw-wizard.sh && ./lbw-wizard.sh` |
-| 🍎 | **macOS** | `brew install bash` y luego `$(brew --prefix)/bin/bash lbw-wizard.sh` |
+| <img src="docs/logos/windows.svg" alt="Windows" width="26" height="26"> | **Windows** | Descarga el repo, descomprime **todo** y haz doble clic en `lbw-wizard.bat`. Usa el PowerShell que ya trae Windows: sin WSL ni instalar nada. |
+| <img src="docs/logos/linux.svg" alt="Linux" width="26" height="26"> | **Linux** | `chmod +x lbw-wizard.sh && ./lbw-wizard.sh` |
+| <img src="docs/logos/apple.svg" alt="macOS" width="26" height="26"> | **macOS** | `brew install bash` y luego `$(brew --prefix)/bin/bash lbw-wizard.sh` |
 
 El asistente comprueba qué le falta, te lo explica y te ofrece instalarlo. No toca el router hasta que confirmas, y deja una **red de seguridad** que lo revierte solo si algo sale mal.
 
@@ -119,7 +119,7 @@ En RouterOS 7.24 se probaron en equipo real el endurecimiento de servicios, el l
 ## Requisitos
 
 - MikroTik con **RouterOS v7**
-- Linux o macOS con **bash 4+** (en Windows, mediante WSL: ver más abajo)
+- Linux o macOS con **bash 4+**, o Windows 10/11 con el PowerShell que ya trae (ver [En Windows](#en-windows))
 - Necesarios: `ssh`, `scp`, `awk`, `sed`, `grep`, `tput`, `mktemp`
 - Recomendados: `python3` (valida el `.rsc` antes de subirlo) y `sshpass` (escribes la contraseña del router una sola vez)
 
@@ -141,17 +141,19 @@ En otras (Gentoo, NixOS…) te dice qué falta para que lo instales tú. Si tu `
 
 ## En Windows
 
-El asistente es de bash, así que en Windows corre dentro de **WSL** (Linux integrado en Windows 10 y 11). Para no hacerlo a mano hay un lanzador:
+En Windows el asistente corre **en PowerShell nativo**: no necesita WSL, Git Bash, Python ni permisos de administrador. Es una versión del mismo asistente, con los mismos pasos y textos, y genera el mismo `.rsc` que la de bash (se comprueba byte a byte con 18 perfiles de prueba).
 
-1. Descarga `lbw-wizard.sh` y `lbw-wizard.bat` en la **misma carpeta**.
+1. Descarga el repo (**Code → Download ZIP**) y descomprime **todo** en una carpeta local.
 2. Haz doble clic en `lbw-wizard.bat`.
 
-El `.bat` abre el asistente con WSL. Si WSL no tiene Linux todavía, ofrece instalar Ubuntu (`wsl --install -d Ubuntu`: pide permisos de administrador y reiniciar). Dentro de Ubuntu, el asistente instala solo lo que falte (con tu confirmación), igual que en Linux. Los `.rsc` que genera quedan en esa misma carpeta de Windows.
+El `.bat` solo abre `windows\lbw-wizard.ps1`. Los `.rsc` y el perfil quedan en la carpeta del `.bat`.
 
-- **Estado:** el lanzador de Windows es nuevo y todavía **no se ha probado en un equipo Windows real** (sí se revisó su sintaxis). Si algo falla, abre un issue con una captura.
-- Si no hay WSL, usa **Git Bash** como alternativa experimental: puede faltarle `tput` y no tiene gestor de paquetes para instalarlo.
-- No lo abras desde un editor de texto que cambie los saltos de línea a CRLF: bash los rechaza. El repositorio ya lo evita con `.gitattributes`.
-- WSL 2 sale a tu red local con normalidad, pero si tu router solo responde a la IP de tu PC (reglas por IP), la conexión sale desde WSL con otra dirección.
+- **Requisito:** el Cliente OpenSSH (`ssh.exe` y `scp.exe`), que ya viene activo en Windows 10 y 11 recientes. Compruébalo con `ssh -V` en CMD. Si falta: Configuración → Aplicaciones → Características opcionales → Agregar → Cliente OpenSSH. El asistente también te lo explica.
+- **Contraseña del router:** la pide el propio `ssh` en la consola. No se guarda en ningún archivo.
+- **Carpetas de red** (Parallels, VMware, NAS): CMD no las admite como carpeta actual; el `.bat` trabaja en una copia local y devuelve los `.rsc`.
+- **Símbolos:** en la consola clásica de Windows 10 el asistente usa un juego de símbolos básico para que no salgan cuadritos; en Windows Terminal usa el completo. Se puede forzar con la variable `LBW_UNICODE=1` o `LBW_SAFE=1`.
+- **Estado:** arranca y muestra los menús en Windows 10 (probado en una VM). Falta validar la conexión a un router real desde Windows. Si algo falla, abre un issue con una captura de pantalla completa.
+- El asistente de bash (`lbw-wizard.sh`) sigue siendo la versión para Linux y macOS.
 
 ## Uso
 
