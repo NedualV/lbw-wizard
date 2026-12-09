@@ -216,13 +216,13 @@ function Test-Reqs {
     else { Hint ('Instala el cliente OpenSSH de tu sistema (paquete openssh-client / openssh-clients) y vuelve a correr el asistente.') }
     if (-not $script:TTY) {
       Err 'Sin terminal interactiva no puedo esperar. Activa OpenSSH como se explica arriba y vuelve a correr el asistente.'
-      exit 1
+      Exit-Lbw 1
     }
     $opts = @('retry|Ya lo activé: volver a comprobar|', 'skip|Seguir sin SSH (solo modo manual)|Puedes preparar el .rsc y subirlo tú por Winbox.', 'quit|Salir|')
     [void](Ask-Menu 'T:choice' '¿Qué hacemos?' 1 $opts)
     switch ($script:T.choice) {
       'skip' { $script:NoSsh = $true; return }
-      'quit' { exit 0 }
+      'quit' { Exit-Lbw 0 }
     }
   }
 }
@@ -380,3 +380,53 @@ function Get-FetchProfile {   # perfil del router (o, si no hay, el de esta carp
     $script:PROF_OK = $true; $script:PROF_SRC = 'esta carpeta (' + $ln + ')'
   }
 }
+
+
+# ===================== Llave SSH temporal (menos contrasenas) =====================
+# OpenSSH de Windows no reutiliza la conexion, asi que con contrasena la pide en cada llamada.
+# Con tu permiso, el asistente crea una llave EFIMERA, la instala en tu usuario del router y la
+# BORRA al salir (del router y de este equipo). Nunca guarda la contrasena.
+$script:TMPKEY = ''; $script:TMPKEYID = ''
+function Install-LbwTempKey {
+  $kg = Get-LbwExe 'ssh-keygen'
+  if (-not $kg) { return $false }
+  $id = 'lbw-temp-' + (Get-Date -Format 'MMddHHmmss')
+  $dir = [System.IO.Path]::GetTempPath()
+  $key = Join-Path $dir $id
+  $old = $script:ProcDir; $script:ProcDir = $dir
+  try {
+    $r = Invoke-Proc $kg @('-q', '-t', 'ed25519', '-N', '', '-C', $id, '-f', $id) $false
+    if ($r.Rc -ne 0 -or -not (Test-Path -LiteralPath ($key + '.pub'))) { return $false }
+    $script:TMPKEYID = $id; $script:TMPKEY = $key      # desde aqui, Remove-LbwTempKey limpia aunque algo falle
+    $r = Invoke-Scp @(($id + '.pub'), (Get-RemoteArg '/'))      # pide la contrasena
+    if ($r.Rc -ne 0) { Remove-LbwTempKey; return $false }
+    $r = Invoke-Rssh ('/user ssh-keys import public-key-file=' + $id + '.pub user=' + $script:RUSER)   # pide la contrasena
+    if ($r.Rc -ne 0) { Remove-LbwTempKey; return $false }
+  } finally { $script:ProcDir = $old }
+  $env:LBW_SSH_IDENTITY = $key
+  $script:SshBatch = $true
+  $v = Invoke-Rssh ':put ok'
+  if ($v.Rc -ne 0 -or $v.Out.Trim() -ne 'ok') {
+    $script:SshBatch = $false; $env:LBW_SSH_IDENTITY = ''
+    Remove-LbwTempKey -ViaPassword; return $false
+  }
+  $true
+}
+function Remove-LbwTempKey {
+  param([switch]$ViaPassword)
+  if ($script:TMPKEYID -eq '') { return }
+  $id = $script:TMPKEYID
+  try {
+    # El comentario de la llave se llama "info" en RouterOS 7.22 y puede llamarse distinto en otras versiones:
+    # se prueba cada nombre por separado para que un error en uno no impida el otro.
+    $cmd = ':do { /user ssh-keys remove [find where info="' + $id + '"] } on-error={}; ' +
+           ':do { /user ssh-keys remove [find where key-owner="' + $id + '"] } on-error={}; ' +
+           ':do { /file remove [find where name="' + $id + '.pub"] } on-error={}'
+    [void](Invoke-Rssh $cmd)
+  } catch {}
+  foreach ($f in @($script:TMPKEY, ($script:TMPKEY + '.pub'))) { try { if ($f -and (Test-Path -LiteralPath $f)) { Remove-Item -LiteralPath $f -Force } } catch {} }
+  $env:LBW_SSH_IDENTITY = ''
+  $script:TMPKEY = ''; $script:TMPKEYID = ''
+}
+
+function Exit-Lbw { param([int]$c) try { Remove-LbwTempKey } catch {}; exit $c }

@@ -63,6 +63,15 @@ function Invoke-ConnectLoop {   # reintenta la conexion SSH hasta lograrla o ren
       $okc = Update-Router
       if (-not $okc) { $script:SshBatch = $true }
     }
+    if ($okc -and (-not $script:SshBatch) -and $script:TTY) {
+      Warn 'Conectado con contraseña. Para no escribirla en cada consulta puedo usar una llave temporal.'
+      if (Ask-Menu 'T:tk' '¿Instalo una llave SSH temporal solo para esta sesión?' 1 @('si|Sí, llave temporal|Agrega una llave a tu usuario del router y la borra sola al salir del asistente. Escribes la contraseña 2 veces más y listo.', 'no|No, pedir la contraseña cada vez|No cambia nada en el router. Te la pedirá unas 6 veces o más.')) {
+        if ($script:T['tk'] -ceq 'si') {
+          if (Install-LbwTempKey) { Ok 'Llave temporal instalada: ya no se pide la contraseña. Se borra del router y de este equipo al salir.' }
+          else { Warn 'No pude instalar la llave temporal; sigo con contraseña.'; $script:SshBatch = $false }
+        }
+      }
+    }
     if ($okc) { return 0 }
     Err ('No pude conectarme a ' + $script:RUSER + '@' + $script:RHOST + ':' + $script:RPORT + '.')
     Hint 'Causas típicas: SSH apagado o en otro puerto (IP → Services), usuario o contraseña incorrectos, o el router no responde en esa IP.'
@@ -569,7 +578,7 @@ function Step-Summary {
     switch -CaseSensitive ($script:T['GO']) {
       'gen' { return 0 }
       'back' { return 10 }
-      'quit' { Info 'Cancelado.'; exit 0 }
+      'quit' { Info 'Cancelado.'; Exit-Lbw 0 }
     }
   }
 }

@@ -145,7 +145,7 @@ function Invoke-Generate {   # do_generate
   $vf = @($outname, 'lbw-remove.rsc'); if ($bal) { $vf += @('lbw-router2.rsc', 'lbw-router2-remove.rsc') }
   if (-not (Invoke-ValidateRsc $vf)) {
     Err ('No subo nada al router con esto así. Repórtalo en ' + $script:REPO_URL + '/issues con el .rsc adjunto.')
-    exit 1
+    Exit-Lbw 1
   }
   $profLocal = Get-LocalProfName
   Save-Profile $profLocal
@@ -208,7 +208,7 @@ function Invoke-Generate {   # do_generate
           Show-Box $script:CE 'Perdí la conexión con el router' @(('Si tampoco tienes acceso tú, espera ' + $rm + ' minutos: el router aplicará lbw-remove.rsc solo.'),
             'Si sí tienes acceso y todo funciona, desarma la red de seguridad con:', '   /system scheduler remove [find where comment="ROLLBACK-LBW"]')
           Remove-Item -LiteralPath $proftmp -Recurse -Force -ErrorAction SilentlyContinue
-          exit 1
+          Exit-Lbw 1
         }
         $nrt = '0'; $nmg = '0'; $nnt = '0'; $ntb = '0'
         foreach ($l in $st.Split("`n")) { if ($l.StartsWith('SUM|')) { $f = $l.Split('|'); if ($f.Count -ge 5) { $nrt = $f[1]; $nmg = $f[2]; $nnt = $f[3]; $ntb = $f[4] } } }
@@ -222,11 +222,11 @@ function Invoke-Generate {   # do_generate
             [void](Invoke-Run 'Revirtiendo…' { Invoke-Rssh '/system scheduler remove [find where comment="ROLLBACK-LBW"]; /import file-name=lbw-remove.rsc' })
             Err 'Revertido. Revisa el log del router y vuelve a correr el asistente.'
             Remove-Item -LiteralPath $proftmp -Recurse -Force -ErrorAction SilentlyContinue
-            exit 1
+            Exit-Lbw 1
           }
           [void](Invoke-Run 'Desarmando la red de seguridad…' { Invoke-Rssh '/system scheduler remove [find where comment="ROLLBACK-LBW"]' })
           Remove-Item -LiteralPath $proftmp -Recurse -Force -ErrorAction SilentlyContinue
-          exit 1
+          Exit-Lbw 1
         }
         $lines = @()
         for ($i = 1; $i -le $nw; $i++) {
@@ -279,12 +279,12 @@ function Test-RosVersion {   # check_ros_version: $true seguir
   $major = $script:ROS_VER.Split('.')[0]
   if ($major -cmatch '^[0-9]+$' -and [int]$major -lt 7) {
     Show-Box $script:CE 'RouterOS no compatible' @(('Este router tiene RouterOS ' + $script:ROS_VER + '.'), 'LBW Wizard necesita RouterOS v7 (System → Packages → Check for updates).')
-    exit 1
+    Exit-Lbw 1
   } elseif (-not ($major -cmatch '^[0-9]+$')) {
     $shown = $script:ROS_VER; if ($shown -eq '') { $shown = 'nada' }
     Warn ('No pude leer la versión de RouterOS (respondió: ''' + $shown + ''').')
     if (-not (Ask-Confirm 'T:vok' '¿Sigo de todos modos? (hace falta RouterOS v7)' 's')) { return $false }
-    if ($script:T['vok'] -cne 's') { exit 1 }
+    if ($script:T['vok'] -cne 's') { Exit-Lbw 1 }
   }
   $true
 }
@@ -423,7 +423,7 @@ function Show-MainMenu {
         else { Err 'No pude volver a conectarme.'; $script:DETECTED = $false; Wait-Enter }
       }
       'connect' { Show-Screen0 'Conectarse a un router'; Start-Connect }
-      'quit' { Write-LbwOut ''; Write-LbwOut ($script:M + $script:CD + 'LBW Wizard v' + $script:VERSION + ' ' + [char]0x00B7 + ' ' + $script:AUTHOR + ' ' + [char]0x00B7 + ' ' + $script:REPO_URL + $script:N); Write-LbwOut ''; exit 0 }
+      'quit' { Write-LbwOut ''; Write-LbwOut ($script:M + $script:CD + 'LBW Wizard v' + $script:VERSION + ' ' + [char]0x00B7 + ' ' + $script:AUTHOR + ' ' + [char]0x00B7 + ' ' + $script:REPO_URL + $script:N); Write-LbwOut ''; Exit-Lbw 0 }
     }
   }
 }

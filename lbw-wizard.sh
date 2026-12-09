@@ -194,10 +194,11 @@ menu(){ # var "titulo" default "valor|etiqueta|descripcion"...
     echo "${M}${CA}◆${N} ${BOLD}$title${N}"
     echo "${M}${CD}↑↓ moverte · Enter elegir${N}"
     for ((i=0; i<n; i++)); do
-      if (( i == cur )); then echo "${M}${CA}❯ ${BOLD}${L[i]}${N}"
-      else echo "${M}  ${CD}${L[i]}${N}"; fi
+      # opcion en blanco (la elegida, en cian); descripcion en gris (mas clara en la elegida)
+      if (( i == cur )); then dc=$(c 252); echo "${M}${CA}❯ ${BOLD}${L[i]}${N}"
+      else dc=$CD; echo "${M}  ${BOLD}${CT}${L[i]}${N}"; fi
       if [[ -n ${D[i]} ]]; then
-        while IFS= read -r sub; do echo "${M}    ${CD}${sub}${N}"; done < <(wrap "${D[i]}" $(( WIDTH - 6 )) "  ")
+        while IFS= read -r sub; do echo "${M}    ${dc}${sub}${N}"; done < <(wrap "${D[i]}" $(( WIDTH - 6 )) "  ")
       fi
     done
     IFS= read -rsn1 k

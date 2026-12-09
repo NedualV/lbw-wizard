@@ -30,5 +30,6 @@ try {
   Start-Connect
   Show-MainMenu
 } finally {
+  try { Remove-LbwTempKey } catch {}
   try { [Console]::CursorVisible = $true } catch {}
 }

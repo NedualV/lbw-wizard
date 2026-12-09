@@ -286,7 +286,7 @@ function Ask-Menu {   # var "titulo" default(1-based) items("valor|etiqueta|desc
     Write-LbwOut ($script:M + $script:BOLD + $title + $script:N)
     for ($i = 0; $i -lt $n; $i++) { Write-LbwOut ($script:M + '  ' + ($i + 1) + ') ' + $L[$i]) }
     $r = [Console]::In.ReadLine()
-    if ($null -eq $r) { Err ('Se acabaron las respuestas antes de terminar: ' + $title); exit 1 }
+    if ($null -eq $r) { Err ('Se acabaron las respuestas antes de terminar: ' + $title); Exit-Lbw 1 }
     if ($r -ceq '<') { $script:BACK = $true; return $false }
     if ($r -ceq '') { $r = [string]$def }
     $ri = 0
@@ -301,9 +301,10 @@ function Ask-Menu {   # var "titulo" default(1-based) items("valor|etiqueta|desc
       Write-LbwOut ($script:M + $script:CA + [char]0x25C6 + $script:N + ' ' + $script:BOLD + $title + $script:N)
       Write-LbwOut ($script:M + $script:CD + [char]0x2191 + [char]0x2193 + ' moverte ' + [char]0x00B7 + ' Enter elegir' + $script:N)
       for ($i = 0; $i -lt $n; $i++) {
-        if ($i -eq $cur) { Write-LbwOut ($script:M + $script:CA + [char]0x276F + ' ' + $script:BOLD + $L[$i] + $script:N) }
-        else { Write-LbwOut ($script:M + '  ' + $script:CD + $L[$i] + $script:N) }
-        if ($D[$i] -ne '') { foreach ($sub in (Wrap $D[$i] ($script:WIDTH - 6) '  ')) { Write-LbwOut ($script:M + '    ' + $script:CD + $sub + $script:N) } }
+        # Opcion = blanco (la elegida, cian y en negrita); descripcion = gris (la de la elegida, mas clara)
+        if ($i -eq $cur) { $cd = (Get-LbwColor 252); Write-LbwOut ($script:M + $script:CA + [char]0x276F + ' ' + $script:BOLD + $L[$i] + $script:N) }
+        else { $cd = $script:CD; Write-LbwOut ($script:M + '  ' + $script:BOLD + $script:CT + $L[$i] + $script:N) }
+        if ($D[$i] -ne '') { foreach ($sub in (Wrap $D[$i] ($script:WIDTH - 6) '  ')) { Write-LbwOut ($script:M + '    ' + $cd + $sub + $script:N) } }
       }
       $k = [Console]::ReadKey($true)
       $goback = $false; $pick = $false
@@ -355,7 +356,7 @@ function Ask-Input {   # var "pregunta" default validador "error" ["pista"]
       $r = [Console]::In.ReadLine()
       if ($null -eq $r) {
         $r = $def
-        if (-not (& $val $r)) { Err ('Falta la respuesta para: ' + $q); exit 1 }
+        if (-not (& $val $r)) { Err ('Falta la respuesta para: ' + $q); Exit-Lbw 1 }
       }
       if ($r -ceq '<') { $script:BACK = $true; return $false }
     }
