@@ -58,7 +58,7 @@ function Invoke-ConnectLoop {   # reintenta la conexion SSH hasta lograrla o ren
     $script:SshBatch = $true
     $okc = Invoke-Run 'Leyendo la configuración del router…' { Update-Router }
     if ((-not $okc) -and $script:TTY) {
-      Info 'Sin llave válida: pruebo con contraseña interactiva (ssh la pedirá ahora).'
+      Info 'Sin llave válida: pruebo con contraseña interactiva (ssh la pedirá ahora: al escribirla no se ve nada, escríbela completa y pulsa Enter).'
       $script:SshBatch = $false
       $okc = Update-Router
       if (-not $okc) { $script:SshBatch = $true }

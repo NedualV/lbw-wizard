@@ -135,8 +135,11 @@ function Invoke-Proc {   # ejecuta un programa SIN shell; devuelve @{ Out; Err; 
   $psi.UseShellExecute = $false
   $psi.RedirectStandardOutput = $true
   $psi.RedirectStandardError = (-not $inheritTty)
-  $psi.RedirectStandardInput = $true       # equivale a ssh -n: no se come las respuestas del asistente
-  $psi.CreateNoWindow = $true
+  # Modo contrasena (inheritTty) en una consola real: ssh debe HEREDAR la consola y el teclado para poder
+  # pedir la clave. Con CreateNoWindow=true Windows le crea una consola nueva e INVISIBLE y se queda colgado.
+  $heredar = ($inheritTty -and $script:TTY)
+  $psi.RedirectStandardInput = (-not $heredar)   # sin heredar: equivale a ssh -n (no se come las respuestas del asistente)
+  $psi.CreateNoWindow = (-not $heredar)
   $psi.StandardOutputEncoding = New-Object System.Text.UTF8Encoding($false)
   if (-not $inheritTty) { $psi.StandardErrorEncoding = New-Object System.Text.UTF8Encoding($false) }
   $psi.WorkingDirectory = (Get-Location).ProviderPath
@@ -144,7 +147,7 @@ function Invoke-Proc {   # ejecuta un programa SIN shell; devuelve @{ Out; Err; 
   $p = New-Object System.Diagnostics.Process
   $p.StartInfo = $psi
   try { [void]$p.Start() } catch { return @{ Out = ''; Err = $_.Exception.Message; Rc = 127 } }
-  try { $p.StandardInput.Close() } catch {}
+  if (-not $heredar) { try { $p.StandardInput.Close() } catch {} }
   $errTask = $null
   if (-not $inheritTty) { $errTask = $p.StandardError.ReadToEndAsync() }
   $out = $p.StandardOutput.ReadToEnd()
