@@ -4,7 +4,7 @@
 
 <br>
 
-[![Licencia GPL-3.0](https://img.shields.io/badge/licencia-GPL--3.0-2f8cff?style=flat-square)](LICENSE) [![RouterOS v7](https://img.shields.io/badge/RouterOS-v7-00b4d8?style=flat-square)](https://mikrotik.com/software) [![Bash 4+](https://img.shields.io/badge/bash-4%2B-5eead4?style=flat-square&logo=gnubash&logoColor=white)](#requisitos) [![Linux · macOS · Windows (WSL)](https://img.shields.io/badge/Linux%20%C2%B7%20macOS%20%C2%B7%20Windows%20(WSL)-compatible-7c8cff?style=flat-square)](#en-windows) [![Guía paso a paso](https://img.shields.io/badge/gu%C3%ADa-paso%20a%20paso-0b1220?style=flat-square&labelColor=0b1220&color=5eead4)](https://sysadminrd.com/guias/balanceo-multiwan-mikrotik-lbw/)
+[![Licencia GPL-3.0](https://img.shields.io/badge/licencia-GPL--3.0-2f8cff?style=flat-square)](LICENSE) [![RouterOS v7](https://img.shields.io/badge/RouterOS-v7-00b4d8?style=flat-square)](https://mikrotik.com/software) [![Bash 4+](https://img.shields.io/badge/bash-4%2B-5eead4?style=flat-square&logo=gnubash&logoColor=white)](#requisitos) [![Linux · macOS · Windows](https://img.shields.io/badge/Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-compatible-7c8cff?style=flat-square)](#en-windows) [![Guía paso a paso](https://img.shields.io/badge/gu%C3%ADa-paso%20a%20paso-0b1220?style=flat-square&labelColor=0b1220&color=5eead4)](https://sysadminrd.com/guias/balanceo-multiwan-mikrotik-lbw/)
 
 **Asistente en español para repartir la carga entre 2 y 6 proveedores de Internet, con failover automático y desinstalador.**
 
@@ -18,7 +18,7 @@
 
 | | Sistema | Cómo se abre |
 |---|---|---|
-| <img src="docs/logos/windows.svg" alt="Windows" width="26" height="26"> | **Windows** | Descarga el repo, descomprime **todo** y haz doble clic en `lbw-wizard.bat`. Usa el PowerShell que ya trae Windows: sin WSL ni instalar nada. |
+| <img src="docs/logos/windows.svg" alt="Windows" width="26" height="26"> | **Windows** | Descarga el [ZIP para Windows](https://github.com/NedualV/lbw-wizard/releases/latest/download/lbw-wizard-windows.zip), descomprime **todo** y haz doble clic en `lbw-wizard.bat`. Usa el PowerShell que ya trae Windows: sin WSL ni instalar nada. |
 | <img src="docs/logos/linux.svg" alt="Linux" width="26" height="26"> | **Linux** | `chmod +x lbw-wizard.sh && ./lbw-wizard.sh` |
 | <img src="docs/logos/apple.svg" alt="macOS" width="26" height="26"> | **macOS** | `brew install bash` y luego `$(brew --prefix)/bin/bash lbw-wizard.sh` |
 
@@ -143,7 +143,7 @@ En otras (Gentoo, NixOS…) te dice qué falta para que lo instales tú. Si tu `
 
 En Windows el asistente corre **en PowerShell nativo**: no necesita WSL, Git Bash, Python ni permisos de administrador. Es una versión del mismo asistente, con los mismos pasos y textos, y genera el mismo `.rsc` que la de bash (se comprueba byte a byte con 18 perfiles de prueba).
 
-1. Descarga el repo (**Code → Download ZIP**) y descomprime **todo** en una carpeta local.
+1. Descarga el [ZIP para Windows](https://github.com/NedualV/lbw-wizard/releases/latest/download/lbw-wizard-windows.zip) (también está en *Releases → Assets*) y descomprime **todo** en una carpeta local.
 2. Haz doble clic en `lbw-wizard.bat`.
 
 El `.bat` solo abre `windows\lbw-wizard.ps1`. Los `.rsc` y el perfil quedan en la carpeta del `.bat`.
@@ -152,7 +152,7 @@ El `.bat` solo abre `windows\lbw-wizard.ps1`. Los `.rsc` y el perfil quedan en l
 - **Contraseña del router:** la pide el propio `ssh` en la consola. No se guarda en ningún archivo.
 - **Carpetas de red** (Parallels, VMware, NAS): CMD no las admite como carpeta actual; el `.bat` trabaja en una copia local y devuelve los `.rsc`.
 - **Símbolos:** en la consola clásica de Windows 10 el asistente usa un juego de símbolos básico para que no salgan cuadritos; en Windows Terminal usa el completo. Se puede forzar con la variable `LBW_UNICODE=1` o `LBW_SAFE=1`.
-- **Estado:** arranca y muestra los menús en Windows 10 (probado en una VM). Falta validar la conexión a un router real desde Windows. Si algo falla, abre un issue con una captura de pantalla completa.
+- **Estado:** probado en Windows 10 (VMware), conectado a un MikroTik hEX con RouterOS 7.24: el menú, los símbolos y la lectura del router funcionan. Si algo falla en tu equipo, abre un issue con una captura de pantalla completa.
 - El asistente de bash (`lbw-wizard.sh`) sigue siendo la versión para Linux y macOS.
 
 ## Uso
